@@ -1,0 +1,223 @@
+{
+  "name": "Price Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      product_name: \"Kulaklık\",\n      product_url: \"https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html\",\n      old_price: 40.00\n    }\n  },\n  {\n    json: {\n      product_name: \"Mouse\",\n      product_url: \"https://books.toscrape.com/catalogue/soumission_998/index.html\",\n      old_price: 50.10\n    }\n  },\n  {\n    json: {\n      product_name: \"Klavye\",\n      product_url: \"https://books.toscrape.com/catalogue/sapiens-a-brief-history-of-humankind_996/index.html\",\n      old_price: 54.23\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "c3bd53c2-c2eb-43eb-990c-c6ee3f51f46e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "={{$json.product_url}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        384,
+        0
+      ],
+      "id": "a4c36a3c-63b9-481a-a708-6011f46c8d4b",
+      "name": "HTTP Request",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map(item => {\n  const html =\n    item.json.body ??\n    item.json.data ??\n    item.json.response ??\n    item.json.content ??\n    \"\";\n\n  const match = html.match(/£\\s*([0-9]+\\.[0-9]{2})/);\n\n  if (!match) {\n    return {\n      json: {\n        ...item.json,\n        parse_error: true,\n        error_message: \"Fiyat bulunamadı\"\n      }\n    };\n  }\n\n  const currentPrice = parseFloat(match[1]);\n  const oldPrice = parseFloat(item.json.old_price ?? 0);\n\n  return {\n    json: {\n      ...item.json,\n      current_price: currentPrice,\n      old_price: oldPrice,\n      price_changed: currentPrice !== oldPrice,\n      price_dropped: currentPrice < oldPrice,\n      price_increased: currentPrice > oldPrice\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        16
+      ],
+      "id": "59292f79-cc9e-4b56-b677-7d20ecab7941",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ca20b2a7-3d2d-4f0d-bb81-e34862ca9347",
+              "leftValue": "={{$json.price_changed}}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1056,
+        16
+      ],
+      "id": "cdcc77fc-1048-4f55-99dd-babba8f7a965",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        592,
+        0
+      ],
+      "id": "e1e37ec3-5f9b-46a4-98ea-dc0ed831d6b9",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "chatId": "7843943901",
+        "text": "=📢 Fiyat Değişti!  Ürün: {{$json.product_name}}  Eski Fiyat: {{$json.old_price}} Yeni Fiyat: {{$json.current_price}}  {{$json.price_dropped ? \"🔥 Fiyat düştü!\" : \"📈 Fiyat arttı!\"}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1264,
+        -80
+      ],
+      "id": "26539f9a-f32a-4f37-8e46-b84945fdf111",
+      "name": "Send a text message",
+      "webhookId": "1ca02d5c-b2b5-422d-9a2b-4b957353100a",
+      "credentials": {
+        "telegramApi": {
+          "id": "P2FVX5u3UI3dpSmG",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "05dbf72f-3105-404b-957b-439f5ee7bc7d",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7a0b65ba-e8aa-4fab-a427-7908af2df2a0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2fec07412090e32161b88326b349e5483a66cb7c72ab6764eab8c819186fd14a"
+  },
+  "id": "QtDx4StUOLAnFGev",
+  "tags": []
+}
